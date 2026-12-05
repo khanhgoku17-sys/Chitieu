@@ -1,0 +1,10 @@
+ChiTieu.xcodeproj/
+ChiTieu/Info.plist
+build/
+DerivedData/
+*.xcresult
+Payload/
+*.ipa
+test.log
+.DS_Store
+xcuserdata/
