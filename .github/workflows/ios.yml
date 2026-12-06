@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -45,6 +48,17 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/ChiTieu.app Payload/
           zip -qry ChiTieu-unsigned.ipa Payload
           ls -lh ChiTieu-unsigned.ipa
+
+      - name: Đăng IPA lên Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Payload/ChiTieu.app/Info.plist)
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" Payload/ChiTieu.app/Info.plist)
+          TAG="v$VER-b$BUILD-r${{ github.run_number }}"
+          cp ChiTieu-unsigned.ipa "ChiTieu-$VER-b$BUILD.ipa"
+          gh release create "$TAG" "ChiTieu-$VER-b$BUILD.ipa"             --title "ChiTieu $VER (build $BUILD)"             --notes "IPA chưa ký, commit ${GITHUB_SHA::7}. Tự ký bằng chứng chỉ của bạn, giữ Bundle ID com.quanly.chitieu."             --target "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         with:
