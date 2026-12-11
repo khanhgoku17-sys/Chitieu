@@ -15,6 +15,7 @@ struct PayView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.modelContext) private var context
     @Query(sort: \Contact.name) private var contacts: [Contact]
     private let debt: Debt?
 
@@ -25,6 +26,8 @@ struct PayView: View {
     @State private var editingContact: Contact?
     @State private var error: String?
     @State private var busy = false
+    @State private var scannedNew: VietQR.Info?
+    @State private var newName = ""
 
     init(request: PayRequest) {
         debt = request.debt
@@ -45,6 +48,7 @@ struct PayView: View {
         NavigationStack {
             Form {
                 Section("Người nhận") {
+                    BankQRButtons { use($0) }
                     Button {
                         showPicker = true
                     } label: {
@@ -93,12 +97,47 @@ struct PayView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
             .sheet(isPresented: $showPicker) { ContactPickerSheet(selection: $contactID) }
             .sheet(item: $editingContact) { ContactEditView(contact: $0) }
+            .alert("Tên người nhận", isPresented: Binding(get: { scannedNew != nil }, set: { if !$0 { scannedNew = nil } }),
+                   presenting: scannedNew) { info in
+                TextField("Tên", text: $newName)
+                Button("Lưu vào danh bạ") { addContact(info) }
+                Button("Huỷ", role: .cancel) {}
+            } message: { info in
+                Text("\(BankList.name(forBIN: info.bin) ?? info.bin) · \(info.accountNumber)")
+            }
             .alert("Không chuyển được", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK") { error = nil }
             } message: {
                 Text(error ?? "")
             }
         }
+    }
+
+    /// Điền thông tin từ mã QR: người đã có thì chọn luôn, người mới thì hỏi tên.
+    private func use(_ info: VietQR.Info) {
+        if amount == 0, let value = info.amount { amount = value }
+        if note.isEmpty { note = info.message }
+        if let target = debt?.contact {
+            target.bankBIN = info.bin
+            target.bankAccountNumber = info.accountNumber
+            try? context.save()
+        } else if let existing = contacts.first(where: {
+            $0.bankBIN == info.bin && $0.bankAccountNumber == info.accountNumber
+        }) {
+            contactID = existing.id
+        } else {
+            newName = info.name
+            scannedNew = info
+        }
+    }
+
+    private func addContact(_ info: VietQR.Info) {
+        let typed = newName.trimmingCharacters(in: .whitespaces)
+        let contact = Contact(name: typed.isEmpty ? "TK \(info.accountNumber)" : typed,
+                              bankBIN: info.bin, bankAccountNumber: info.accountNumber)
+        context.insert(contact)
+        try? context.save()
+        contactID = contact.id
     }
 
     private func pay() {

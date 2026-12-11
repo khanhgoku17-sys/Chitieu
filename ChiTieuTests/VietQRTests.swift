@@ -49,6 +49,23 @@ final class VietQRTests: XCTestCase {
         XCTAssertTrue(s.hasPrefix("00020101021138570010A00000072701270006970403011300110123456780208QRIBFTTA53037045802VN6304"))
     }
 
+    func testParseRoundTrip() throws {
+        let s = try XCTUnwrap(VietQR.payload(bin: "970422", accountNumber: "0123456789",
+                                             amount: 50_000, message: "tien com"))
+        XCTAssertEqual(VietQR.parse(s), VietQR.Info(bin: "970422", accountNumber: "0123456789",
+                                                    amount: 50_000, message: "tien com", name: ""))
+        let still = try XCTUnwrap(VietQR.payload(bin: "970436", accountNumber: "999", amount: nil))
+        XCTAssertNil(try XCTUnwrap(VietQR.parse(still)).amount)
+    }
+
+    func testParseRejectsBadInput() throws {
+        let s = try XCTUnwrap(VietQR.payload(bin: "970422", accountNumber: "0123456789", amount: 50_000))
+        XCTAssertNil(VietQR.parse(s.replacingOccurrences(of: "50000", with: "90000")))  // sai CRC
+        XCTAssertNil(VietQR.parse("https://example.com/abcdef"))
+        XCTAssertNil(VietQR.parse(""))
+        XCTAssertNil(VietQR.tlv("0099ab"))
+    }
+
     func testSanitize() {
         XCTAssertEqual(VietQR.sanitize("Đóng tiền điện tháng 12!"), "Dong tien dien thang 12")
         XCTAssertEqual(VietQR.sanitize(String(repeating: "a", count: 40)).count, 25)

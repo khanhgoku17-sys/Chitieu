@@ -29,6 +29,7 @@ enum BankList {
         Bank(bin: "970454", shortName: "BVBank"),
         Bank(bin: "963388", shortName: "Timo (BVBank)"),
         Bank(bin: "546034", shortName: "Cake by VPBank"),
+        Bank(bin: "971025", shortName: "MoMo"),
     ]
 
     static func name(forBIN bin: String) -> String? {

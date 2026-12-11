@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.2.1"
+    CURRENT_PROJECT_VERSION: "4"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -39,7 +39,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSPhotoLibraryUsageDescription: "Lưu mã QR vào album QR Tạm để Momo quét, và dọn album này mỗi Chủ nhật."
         NSPhotoLibraryAddUsageDescription: "Lưu mã QR vào album QR Tạm để Momo quét."
-        NSCameraUsageDescription: "Chụp ảnh bill gắn vào giao dịch."
+        NSCameraUsageDescription: "Quét mã QR ngân hàng của người nhận và chụp ảnh bill."
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.quanly.chitieu.backup
             UTTypeDescription: "Bản sao lưu Chi Tiêu"

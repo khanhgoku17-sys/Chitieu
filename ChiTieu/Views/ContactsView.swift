@@ -91,6 +91,11 @@ struct ContactEditView: View {
                     TextField("Biệt danh", text: $nickname)
                 }
                 Section("Ngân hàng (để tạo VietQR)") {
+                    BankQRButtons { info in
+                        bin = info.bin
+                        accountNumber = info.accountNumber
+                        if name.isEmpty { name = info.name }
+                    }
                     Picker("Ngân hàng", selection: $bin) {
                         Text("Chưa chọn").tag("")
                         ForEach(BankList.all) { Text($0.shortName).tag($0.bin) }
