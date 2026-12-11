@@ -7,6 +7,7 @@ struct ContactsView: View {
     @State private var search = ""
     @State private var editing: Contact?
     @State private var showNew = false
+    @State private var paying: PayRequest?
 
     private var filtered: [Contact] {
         let q = search.trimmingCharacters(in: .whitespaces)
@@ -40,6 +41,12 @@ struct ContactsView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    .swipeActions(edge: .leading) {
+                        Button { paying = PayRequest(contact: c) } label: {
+                            Label("Chuyển tiền", systemImage: "paperplane.fill")
+                        }
+                        .tint(.blue)
+                    }
                 }
                 .onDelete { idx in
                     for i in idx { context.delete(filtered[i]) }
@@ -58,6 +65,7 @@ struct ContactsView: View {
                 Button { showNew = true } label: { Image(systemName: "plus") }
             }
             .sheet(item: $editing) { ContactEditView(contact: $0) }
+            .sheet(item: $paying) { PayView(request: $0) }
             .sheet(isPresented: $showNew) { ContactEditView(contact: nil) }
         }
     }
@@ -129,40 +137,5 @@ struct ContactEditView: View {
         if contact == nil { context.insert(c) }
         try? context.save()
         dismiss()
-    }
-}
-
-/// Giai đoạn 2 sẽ thêm luồng trả nợ Momo/VietQR. Hiện chỉ xem danh sách.
-struct DebtsView: View {
-    @Query(filter: #Predicate<Debt> { $0.statusRaw == "open" }, sort: \Debt.createdAt, order: .reverse)
-    private var debts: [Debt]
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Tôi nợ") { rows(.iOwe) }
-                Section("Nợ tôi") { rows(.owedToMe) }
-            }
-            .overlay {
-                if debts.isEmpty {
-                    ContentUnavailableView("Công nợ", systemImage: "arrow.left.arrow.right",
-                                           description: Text("Quản lý công nợ và trả nợ qua Momo sẽ có ở giai đoạn 2."))
-                }
-            }
-            .navigationTitle("Công nợ")
-        }
-    }
-
-    @ViewBuilder private func rows(_ dir: DebtDirection) -> some View {
-        ForEach(debts.filter { $0.direction == dir }) { d in
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(d.contact?.displayName ?? "?")
-                    if !d.note.isEmpty { Text(d.note).font(.caption).foregroundStyle(.secondary) }
-                }
-                Spacer()
-                Text(Money.format(d.remaining)).monospacedDigit()
-            }
-        }
     }
 }

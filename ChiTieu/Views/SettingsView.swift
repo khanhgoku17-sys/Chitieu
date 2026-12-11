@@ -8,7 +8,7 @@ struct SettingsView: View {
                 Section("Dữ liệu") {
                     NavigationLink { AccountsSettingsView() } label: { Label("Tài khoản", systemImage: "building.columns") }
                     NavigationLink { CategoriesView() } label: { Label("Danh mục", systemImage: "square.grid.2x2") }
-                    Label("Mẫu giao dịch (giai đoạn 2)", systemImage: "doc.on.doc").foregroundStyle(.secondary)
+                    NavigationLink { TemplatesView() } label: { Label("Mẫu giao dịch", systemImage: "doc.on.doc") }
                 }
                 Section("Sao lưu") {
                     NavigationLink { BackupView() } label: { Label("Sao lưu & khôi phục", systemImage: "externaldrive") }

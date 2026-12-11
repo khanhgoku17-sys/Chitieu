@@ -12,6 +12,7 @@ struct OverviewView: View {
     @State private var showAdd = false
     @State private var showTransfer = false
     @State private var adjusting: Account?
+    @State private var paying: PayRequest?
 
     private var totalBalance: Int { accounts.reduce(0) { $0 + $1.balance } }
 
@@ -42,6 +43,12 @@ struct OverviewView: View {
                         Text(Money.format(totalBalance)).font(.largeTitle.bold().monospacedDigit())
                     }
                     .padding(.vertical, 4)
+                }
+
+                Section {
+                    Button { paying = PayRequest() } label: {
+                        Label("Chuyển tiền qua Momo", systemImage: "paperplane.fill").font(.headline)
+                    }
                 }
 
                 warningSection
@@ -90,6 +97,7 @@ struct OverviewView: View {
             }
             .overlay(alignment: .bottomTrailing) { AddButton { showAdd = true } }
             .sheet(isPresented: $showAdd) { AddTxnView() }
+            .sheet(item: $paying) { PayView(request: $0) }
             .sheet(isPresented: $showTransfer) { TransferView() }
             .sheet(item: $adjusting) { AdjustBalanceView(account: $0) }
         }

@@ -135,15 +135,7 @@ struct TransactionsView: View {
     }
 
     private func delete(_ t: Txn) {
-        // Xoá cả giao dịch đối ứng nếu là chuyển nội bộ
-        if let tid = t.transferID {
-            for other in allTxns where other.transferID == tid && other.id != t.id {
-                context.delete(other)
-            }
-        }
-        BillStore.deleteFiles(for: t)
-        context.delete(t)
-        try? context.save()
+        Ledger.delete(t, context: context)
     }
 }
 

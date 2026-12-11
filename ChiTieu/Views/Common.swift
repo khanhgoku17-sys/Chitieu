@@ -84,6 +84,9 @@ struct MoneyField: View {
             .keyboardType(allowNegative ? .numbersAndPunctuation : .numberPad)
             .multilineTextAlignment(.trailing)
             .onAppear { text = value == 0 ? "" : Money.grouped(value) }
+            .onChange(of: value) { _, v in
+                if (Money.parseDigits(text) ?? 0) != abs(v) { text = v == 0 ? "" : Money.grouped(v) }
+            }
             .onChange(of: text) { _, new in
                 let negative = allowNegative && new.trimmingCharacters(in: .whitespaces).hasPrefix("-")
                 let n = Money.parseDigits(new) ?? 0

@@ -10,6 +10,7 @@ struct AddTxnView: View {
     @Query(sort: \Category.sortOrder) private var categories: [Category]
     @Query(sort: \Contact.name) private var contacts: [Contact]
     @Query(sort: \Txn.date, order: .reverse) private var recentTxns: [Txn]
+    @Query(sort: \Template.sortOrder) private var templates: [Template]
     @AppStorage(PrefKey.lastAccountID) private var lastAccountID = ""
 
     @State private var isExpense = true
@@ -21,11 +22,21 @@ struct AddTxnView: View {
     @State private var date = Date.now
     @State private var showDetails = false
     @State private var showContactPicker = false
+    @State private var bills: [Data] = []
+    @State private var usedTemplate = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if !templates.isEmpty {
+                        chipRow("Mẫu") {
+                            ForEach(templates) { t in
+                                Chip(title: t.name, icon: "doc.on.doc", selected: false) { apply(t) }
+                            }
+                        }
+                    }
+
                     Picker("Loại", selection: $isExpense) {
                         Text("Chi").tag(true)
                         Text("Thu").tag(false)
@@ -63,6 +74,14 @@ struct AddTxnView: View {
 
                     TextField("Ghi chú", text: $note)
                         .textFieldStyle(.roundedBorder)
+
+                    HStack {
+                        BillPickerButtons { bills.append($0) }
+                        Spacer()
+                        if !bills.isEmpty {
+                            Button("\(bills.count) ảnh ✕") { bills = [] }.font(.caption)
+                        }
+                    }
 
                     DisclosureGroup("Ngày giờ", isExpanded: $showDetails) {
                         DatePicker("Thời gian", selection: $date)
@@ -116,13 +135,31 @@ struct AddTxnView: View {
         }
     }
 
+    private func apply(_ t: Template) {
+        if let a = t.amount {
+            amount = abs(a)
+            isExpense = a < 0
+        }
+        if let id = t.accountID, accounts.contains(where: { $0.id == id }) { accountID = id }
+        contactID = t.contactID
+        categoryID = t.categoryID
+        note = t.note
+        usedTemplate = true
+    }
+
     private func save() {
         guard let account = accounts.first(where: { $0.id == accountID }), amount > 0 else { return }
         let txn = Txn(account: account, date: date, amount: isExpense ? -amount : amount,
                       contact: contacts.first { $0.id == contactID },
                       note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                      category: categories.first { $0.id == categoryID })
+                      category: categories.first { $0.id == categoryID },
+                      source: usedTemplate ? .template : .manual)
         context.insert(txn)
+        for data in bills {
+            if let name = try? BillStore.save(jpeg: data) {
+                context.insert(Attachment(txn: txn, fileName: name))
+            }
+        }
         try? context.save()
         lastAccountID = account.id.uuidString
         dismiss()

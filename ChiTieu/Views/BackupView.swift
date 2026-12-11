@@ -80,6 +80,8 @@ struct BackupView: View {
                 Text("Thay thế: xoá dữ liệu hiện tại (app tự sao lưu toàn bộ trước). Gộp: chỉ thêm những gì chưa có (theo id).")
             }
 
+            AutoBackupSection()
+
             if busy { Section { HStack { ProgressView(); Text("Đang xử lý…") } } }
         }
         .navigationTitle("Sao lưu & khôi phục")

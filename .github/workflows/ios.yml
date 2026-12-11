@@ -36,7 +36,10 @@ jobs:
           xcodebuild test -project ChiTieu.xcodeproj -scheme ChiTieu \
             -destination "id=$UDID" -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO | tee test.log | grep -E "error:|warning: .*Swift|Test Case .* (passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
-          grep -q "TEST SUCCEEDED" test.log
+          if ! grep -q "TEST SUCCEEDED" test.log; then
+            grep -E "error:|Test Case .* failed" test.log | sort -u | head -30 | sed 's/^/::error::/'
+            exit 1
+          fi
 
       - name: Build IPA chưa ký (để tự ký và cài)
         run: |

@@ -50,12 +50,23 @@ struct TxnDetailView: View {
                     Text(raw).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
-            if !txn.attachments.isEmpty {
-                Section("Ảnh bill") {
-                    ForEach(txn.attachments) { a in
-                        if let img = UIImage(contentsOfFile: BillStore.url(for: a.fileName).path) {
-                            Image(uiImage: img).resizable().scaledToFit()
-                        }
+            Section("Ảnh bill") {
+                ForEach(txn.attachments) { a in
+                    if let img = UIImage(contentsOfFile: BillStore.url(for: a.fileName).path) {
+                        Image(uiImage: img).resizable().scaledToFit()
+                            .swipeActions {
+                                Button("Xoá ảnh", role: .destructive) {
+                                    try? FileManager.default.removeItem(at: BillStore.url(for: a.fileName))
+                                    context.delete(a)
+                                    try? context.save()
+                                }
+                            }
+                    }
+                }
+                BillPickerButtons { data in
+                    if let name = try? BillStore.save(jpeg: data) {
+                        context.insert(Attachment(txn: txn, fileName: name))
+                        try? context.save()
                     }
                 }
             }
@@ -72,14 +83,7 @@ struct TxnDetailView: View {
         }
         .confirmationDialog("Xoá giao dịch này?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Xoá", role: .destructive) {
-                if txn.transferID != nil {
-                    let tid: UUID? = txn.transferID
-                    let others = (try? context.fetch(FetchDescriptor<Txn>(predicate: #Predicate { $0.transferID == tid }))) ?? []
-                    for o in others where o.id != txn.id { context.delete(o) }
-                }
-                BillStore.deleteFiles(for: txn)
-                context.delete(txn)
-                try? context.save()
+                Ledger.delete(txn, context: context)
                 dismiss()
             }
         }
